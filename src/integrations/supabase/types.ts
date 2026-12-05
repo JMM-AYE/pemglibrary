@@ -14,6 +14,70 @@ export type Database = {
   }
   public: {
     Tables: {
+      daily_devotionals: {
+        Row: {
+          audio_url: string
+          body_html: string
+          confession_html: string
+          confession_title: string
+          cover_url: string
+          created_at: string
+          devotional_date: string
+          excerpt: string
+          full_date: string
+          further_study: string
+          id: string
+          language: string
+          reading_a: string
+          reading_b: string
+          slug: string
+          source_url: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          audio_url?: string
+          body_html?: string
+          confession_html?: string
+          confession_title?: string
+          cover_url?: string
+          created_at?: string
+          devotional_date: string
+          excerpt?: string
+          full_date: string
+          further_study?: string
+          id?: string
+          language: string
+          reading_a?: string
+          reading_b?: string
+          slug: string
+          source_url: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          audio_url?: string
+          body_html?: string
+          confession_html?: string
+          confession_title?: string
+          cover_url?: string
+          created_at?: string
+          devotional_date?: string
+          excerpt?: string
+          full_date?: string
+          further_study?: string
+          id?: string
+          language?: string
+          reading_a?: string
+          reading_b?: string
+          slug?: string
+          source_url?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       events: {
         Row: {
           created_at: string
@@ -59,6 +123,95 @@ export type Database = {
           starts_at?: string
           summary?: string
           title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      library_items: {
+        Row: {
+          cover_fallback_url: string | null
+          cover_url: string | null
+          created_at: string
+          duration_seconds: number | null
+          file_size_bytes: number | null
+          id: string
+          media_type: string
+          playback_available: boolean
+          published_at: string
+          series: string
+          slug: string
+          source: string
+          source_id: string
+          source_url: string
+          summary: string
+          title: string
+          updated_at: string
+          views: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          cover_fallback_url?: string | null
+          cover_url?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          file_size_bytes?: number | null
+          id?: string
+          media_type: string
+          playback_available?: boolean
+          published_at: string
+          series?: string
+          slug: string
+          source: string
+          source_id: string
+          source_url: string
+          summary?: string
+          title: string
+          updated_at?: string
+          views?: number | null
+        }
+        Update: {
+          cover_fallback_url?: string | null
+          cover_url?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          file_size_bytes?: number | null
+          id?: string
+          media_type?: string
+          playback_available?: boolean
+          published_at?: string
+          series?: string
+          slug?: string
+          source?: string
+          source_id?: string
+          source_url?: string
+          summary?: string
+          title?: string
+          updated_at?: string
+          views?: number | null
+        }
+        Relationships: []
+      }
+      library_sync_state: {
+        Row: {
+          attempted_at: string
+          created_at: string
+          source: string
+          succeeded_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempted_at?: string
+          created_at?: string
+          source: string
+          succeeded_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attempted_at?: string
+          created_at?: string
+          source?: string
+          succeeded_at?: string | null
           updated_at?: string
         }
         Relationships: []
