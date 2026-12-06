@@ -7,6 +7,7 @@ import { NotificationBell } from "@/components/notification-bell";
 const nav = [
   { to: "/", label: "Home" },
   { to: "/messages", label: "Messages" },
+  { to: "/audio", label: "Audio" },
   { to: "/live", label: "Live" },
   { to: "/events", label: "Events" },
   { to: "/articles", label: "Articles" },
@@ -124,6 +125,9 @@ export function SiteFooter() {
         <div className="flex gap-8 text-sm text-muted-foreground">
           <Link to="/messages" className="hover:text-foreground">
             Messages
+          </Link>
+          <Link to="/audio" className="hover:text-foreground">
+            Audio
           </Link>
           <Link to="/articles" className="hover:text-foreground">
             Articles

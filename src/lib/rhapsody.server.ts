@@ -1,10 +1,8 @@
 import { devotionalSlug } from "./devotional-slug";
 
 const HOME = "https://read.rhapsodyofrealities.org/";
-const DEVOTIONAL = `${HOME}api/daily-devotional/`;
-const TRANSLATION = `${HOME}api/ror-translations/`;
 const LANGUAGE_LIST = `${HOME}api/list-ror-translations`;
-const UA =
+const USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
 
 export const DEFAULT_LANGUAGE = "english";
@@ -27,201 +25,197 @@ export type Devotional = {
   sourceUrl: string;
 };
 
-function isoDate(offsetDays: number) {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() - offsetDays);
-  return d.toISOString().slice(0, 10);
-}
+type ArticlePayload = Record<string, unknown>;
+type DailyPayload = {
+  date?: string;
+  article?: ArticlePayload;
+  translation?: ArticlePayload;
+};
 
 const MONTHS = [
-  "january","february","march","april","may","june",
-  "july","august","september","october","november","december",
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
 ];
 
-/** Rhapsody hosts the read-aloud version at /YYYY/monthname/DD.mp3 on their CDN. */
+function valueOf(entry: ArticlePayload, key: string) {
+  const value = entry[key];
+  return typeof value === "string" ? value : "";
+}
+
 function audioUrlFor(date: string) {
   const [year, month, day] = date.split("-");
-  return `https://roraudio.b-cdn.net/${year}/${MONTHS[parseInt(month ?? "1", 10) - 1]}/${day}.mp3`;
+  const monthName = MONTHS[Number.parseInt(month ?? "1", 10) - 1] ?? MONTHS[0];
+  return `https://roraudio.b-cdn.net/${year}/${monthName}/${day}.mp3`;
 }
 
-function stripHtml(html: string) {
-  return html
-    .replace(/<[^>]*>/g, " ")
+function decodeHtml(value: string) {
+  return value
     .replace(/&nbsp;/g, " ")
-    .replace(/&#8217;|&rsquo;/g, "\u2019")
     .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/&quot;/g, '"')
+    .replace(/&#8217;|&rsquo;/g, "’")
+    .replace(/&#8216;|&lsquo;/g, "‘")
+    .replace(/&#8211;/g, "–")
+    .replace(/&#8212;/g, "—")
+    .replace(/&#39;|&#x27;|&#039;/gi, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
 }
 
-/** The reader mints a short-lived `_read_IPA` bearer token on page load. */
-async function fetchToken(): Promise<string | null> {
-  const res = await fetch(HOME, { headers: { "user-agent": UA } });
-  const headers = res.headers as Headers & { getSetCookie?: () => string[] };
-  const raw = headers.getSetCookie ? headers.getSetCookie().join("; ") : (headers.get("set-cookie") ?? "");
-  const match = /_read_IPA=([^;,\s]+)/.exec(raw);
-  return match ? match[1] : null;
+function stripHtml(value: string) {
+  return decodeHtml(value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
 }
 
-function authHeaders(token: string) {
-  return { authorization: `Bearer ${token}`, accept: "application/json", "user-agent": UA };
+function safeHtml(value: string) {
+  return decodeHtml(value)
+    .replace(/<(script|style|iframe|object|embed|form)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/\s+on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\s+(href|src)\s*=\s*(["'])\s*javascript:[\s\S]*?\2/gi, "");
 }
 
-async function fetchOne(date: string, token: string): Promise<Devotional | null> {
-  const res = await fetch(DEVOTIONAL + date, { headers: authHeaders(token) });
-  if (!res.ok) return null;
-  const payload = (await res.json()) as {
-    result?: Array<Record<string, string>>;
-  };
-  const entry = payload.result?.[0];
-  if (!entry?.title) return null;
-
-  const bodyHtml = entry["body"] ?? "";
-  return {
-    slug: devotionalSlug(DEFAULT_LANGUAGE, date, entry["title"]),
-    language: DEFAULT_LANGUAGE,
-    title: entry["title"],
-    date,
-    fullDate: entry["fulldate"] ?? date,
-    cover: entry["image"] ?? "",
-    excerpt: stripHtml(bodyHtml).slice(0, 220),
-    bodyHtml,
-    confessionTitle: entry["confess_title"] ?? "Confession",
-    confessionHtml: entry["confess"] ?? "",
-    furtherStudy: stripHtml(entry["study"] ?? ""),
-    readingA: stripHtml(entry["BA"] ?? ""),
-    readingB: stripHtml(entry["BB"] ?? ""),
-    audioUrl: audioUrlFor(date),
-    sourceUrl: HOME,
-  };
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
-/** Translated editions come from a separate endpoint with different field names. */
-async function fetchTranslated(
-  date: string,
-  language: string,
-  token: string,
-): Promise<Devotional | null> {
-  const res = await fetch(`${TRANSLATION}${date}/${encodeURIComponent(language)}`, {
-    headers: authHeaders(token),
-  });
-  if (!res.ok) return null;
-  const payload = (await res.json()) as { devotionals?: Array<Record<string, string>> };
-  const entry = payload.devotionals?.[0];
-  if (!entry?.["title"]) return null;
-
-  const bodyHtml = entry["content_body"] ?? "";
-  const confession = entry["confession_or_prayer"] ?? "";
-  return {
-    slug: devotionalSlug(language, date, entry["title"]),
-    language,
-    title: entry["title"],
-    date,
-    fullDate: entry["upload_date"] ?? date,
-    cover: entry["photo_link"] ?? "",
-    excerpt: (entry["excerpt"] ? stripHtml(entry["excerpt"]) : stripHtml(bodyHtml)).slice(0, 220),
-    bodyHtml,
-    confessionTitle: entry["option"] ?? "Confession",
-    confessionHtml: confession.startsWith("<") ? confession : `<p>${confession}</p>`,
-    furtherStudy: stripHtml(entry["further_study"] ?? ""),
-    readingA: stripHtml(entry["one_yearbb"] ?? ""),
-    readingB: stripHtml(entry["two_yearbb"] ?? ""),
-    audioUrl: language === DEFAULT_LANGUAGE ? audioUrlFor(date) : "",
-    sourceUrl: HOME,
-  };
+function normalizeLanguage(language: string) {
+  const cleaned = language.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
+  return cleaned || DEFAULT_LANGUAGE;
 }
 
-/* ---------------------------------------------------------------- caching */
+async function fetchPage(language: string): Promise<Devotional | null> {
+  const url = new URL(HOME);
+  if (language !== DEFAULT_LANGUAGE) url.searchParams.set("lang", language);
 
-/** Per-day devotionals never change once published, so cache them for good. */
-const dayCache = new Map<string, Devotional>();
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        headers: { "user-agent": USER_AGENT, "accept-language": "en" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) {
+        console.error(`Rhapsody page request failed [${response.status}]`);
+        if (attempt === 0 && response.status >= 500) continue;
+        return null;
+      }
 
-type Cached = { at: number; value: Devotional[] };
-const listCache = new Map<string, Cached>();
-const inFlight = new Map<string, Promise<Devotional[]>>();
+      const html = await response.text();
+      const match = /window\.dailyDevotional\s*=\s*(\{[\s\S]*?\});/.exec(html);
+      if (!match?.[1]) return null;
 
-const LIST_TTL_MS = 1000 * 60 * 60 * 6;
-const TOKEN_TTL_MS = 1000 * 60 * 20;
+      const page = JSON.parse(match[1]) as DailyPayload;
+      const entry = language === DEFAULT_LANGUAGE ? page.article : page.translation;
+      if (!entry || !valueOf(entry, "title")) return null;
 
-let tokenCache: { at: number; value: string } | null = null;
+      const date = valueOf(entry, "upload_date") || page.date || "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
 
-async function getToken(): Promise<string | null> {
-  if (tokenCache && Date.now() - tokenCache.at < TOKEN_TTL_MS) return tokenCache.value;
-  const token = await fetchToken();
-  if (token) tokenCache = { at: Date.now(), value: token };
-  return token;
+      const title = valueOf(entry, "title");
+      const bodyHtml = safeHtml(valueOf(entry, "content_body"));
+      const confession = valueOf(entry, "confession_or_prayer");
+      const confessionHtml = confession.startsWith("<")
+        ? safeHtml(confession)
+        : confession
+          ? `<p>${escapeHtml(confession).replace(/\n/g, "<br />")}</p>`
+          : "";
+      const sourceUrl =
+        language === DEFAULT_LANGUAGE ? HOME : `${HOME}?lang=${encodeURIComponent(language)}`;
+
+      return {
+        slug: devotionalSlug(language, date, title),
+        language,
+        title,
+        date,
+        fullDate: valueOf(entry, "upload_date") || date,
+        cover: valueOf(entry, "photo_link"),
+        excerpt: (valueOf(entry, "excerpt") ? stripHtml(valueOf(entry, "excerpt")) : stripHtml(bodyHtml)).slice(0, 220),
+        bodyHtml,
+        confessionTitle: valueOf(entry, "option") || "Confession",
+        confessionHtml,
+        furtherStudy: stripHtml(valueOf(entry, "further_study")),
+        readingA: stripHtml(valueOf(entry, "one_yearbb")),
+        readingB: stripHtml(valueOf(entry, "two_yearbb")),
+        audioUrl: language === DEFAULT_LANGUAGE ? audioUrlFor(date) : "",
+        sourceUrl,
+      };
+    } catch (error) {
+      console.error("Rhapsody page request failed", error);
+      if (attempt === 1) return null;
+    }
+  }
+
+  return null;
 }
 
-async function loadDevotionals(days: number, language: string): Promise<Devotional[]> {
-  const token = await getToken();
-  if (!token) return [];
-  const results = await Promise.all(
-    Array.from({ length: days }, (_, i) => {
-      const date = isoDate(i);
-      const key = `${language}:${date}`;
-      const hit = dayCache.get(key);
-      if (hit) return Promise.resolve(hit);
-      const request =
-        language === DEFAULT_LANGUAGE
-          ? fetchOne(date, token)
-          : fetchTranslated(date, language, token);
-      return request
-        .then((entry) => {
-          if (entry) dayCache.set(key, entry);
-          return entry;
-        })
-        .catch(() => null);
-    }),
-  );
-  return results.filter((d): d is Devotional => d !== null);
-}
+type CachedReading = { at: number; value: Devotional[] };
+const readingCache = new Map<string, CachedReading>();
+const readingInflight = new Map<string, Promise<Devotional[]>>();
+const READING_TTL_MS = 30 * 60 * 1000;
 
-/** Today's devotional plus the previous `days - 1` readings, cached per day. */
+/** The current edition is embedded in the public reading page; the old token API is retired. */
 export async function fetchDevotionals(
-  days = 7,
+  _days = 7,
   language: string = DEFAULT_LANGUAGE,
 ): Promise<Devotional[]> {
-  const lang = (language || DEFAULT_LANGUAGE).toLowerCase();
-  const cached = listCache.get(lang);
-  if (cached && Date.now() - cached.at < LIST_TTL_MS) return cached.value;
-  const pending = inFlight.get(lang);
+  const lang = normalizeLanguage(language || DEFAULT_LANGUAGE);
+  const cached = readingCache.get(lang);
+  if (cached && Date.now() - cached.at < READING_TTL_MS) return cached.value;
+
+  const pending = readingInflight.get(lang);
   if (pending) return pending;
 
-  const request = loadDevotionals(days, lang)
-    .then((value) => {
-      if (value.length) listCache.set(lang, { at: Date.now(), value });
-      return value.length ? value : (listCache.get(lang)?.value ?? []);
+  const request = fetchPage(lang)
+    .then((reading) => {
+      const value = reading ? [reading] : (readingCache.get(lang)?.value ?? []);
+      if (value.length > 0) readingCache.set(lang, { at: Date.now(), value });
+      return value;
     })
-    .catch(() => listCache.get(lang)?.value ?? [])
-    .finally(() => {
-      inFlight.delete(lang);
-    });
+    .catch((error: unknown) => {
+      console.error("Rhapsody devotional fetch failed", error);
+      return readingCache.get(lang)?.value ?? [];
+    })
+    .finally(() => readingInflight.delete(lang));
 
-  inFlight.set(lang, request);
+  readingInflight.set(lang, request);
   return request;
 }
 
-/* -------------------------------------------------------------- languages */
-
 let languageCache: { at: number; value: string[] } | null = null;
-const LANG_TTL_MS = 1000 * 60 * 60 * 24;
+const LANGUAGE_TTL_MS = 24 * 60 * 60 * 1000;
 
-/** Every language Rhapsody currently publishes the daily reading in. */
+/** The language directory is a public JSON list and no longer needs the old page token. */
 export async function fetchLanguages(): Promise<string[]> {
-  if (languageCache && Date.now() - languageCache.at < LANG_TTL_MS) return languageCache.value;
+  if (languageCache && Date.now() - languageCache.at < LANGUAGE_TTL_MS) return languageCache.value;
   try {
-    const token = await getToken();
-    if (!token) return languageCache?.value ?? [DEFAULT_LANGUAGE];
-    const res = await fetch(LANGUAGE_LIST, { headers: authHeaders(token) });
-    if (!res.ok) return languageCache?.value ?? [DEFAULT_LANGUAGE];
-    const payload = (await res.json()) as { languages?: string[] };
-    const list = (payload.languages ?? [])
-      .map((l) => l.trim().toLowerCase())
+    const response = await fetch(LANGUAGE_LIST, {
+      headers: { "user-agent": USER_AGENT, accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return languageCache?.value ?? [DEFAULT_LANGUAGE];
+    const payload = (await response.json()) as { languages?: unknown[] };
+    const languages = (payload.languages ?? [])
+      .filter((language): language is string => typeof language === "string")
+      .map(normalizeLanguage)
       .filter(Boolean);
-    const value = Array.from(new Set([DEFAULT_LANGUAGE, ...list]));
+    const value = Array.from(new Set([DEFAULT_LANGUAGE, ...languages]));
     languageCache = { at: Date.now(), value };
     return value;
-  } catch {
+  } catch (error) {
+    console.error("Rhapsody language list request failed", error);
     return languageCache?.value ?? [DEFAULT_LANGUAGE];
   }
 }

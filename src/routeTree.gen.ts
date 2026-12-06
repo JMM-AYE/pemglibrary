@@ -17,6 +17,7 @@ import { Route as SalvationRouteImport } from './routes/salvation'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ArticlesIndexRouteImport } from './routes/articles.index'
 import { Route as ArticlesSlugRouteImport } from './routes/articles.$slug'
+import { Route as AudioIndexRouteImport } from './routes/audio.index'
 import { Route as EventsIndexRouteImport } from './routes/events.index'
 import { Route as EventsSlugRouteImport } from './routes/events.$slug'
 import { Route as LiveIndexRouteImport } from './routes/live.index'
@@ -63,6 +64,11 @@ const ArticlesIndexRoute = ArticlesIndexRouteImport.update({
 const ArticlesSlugRoute = ArticlesSlugRouteImport.update({
   id: '/articles/$slug',
   path: '/articles/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AudioIndexRoute = AudioIndexRouteImport.update({
+  id: '/audio/',
+  path: '/audio/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EventsIndexRoute = EventsIndexRouteImport.update({
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/live/$slug': typeof LiveSlugRoute
   '/messages/$slug': typeof MessagesSlugRoute
   '/articles/': typeof ArticlesIndexRoute
+  '/audio/': typeof AudioIndexRoute
   '/events/': typeof EventsIndexRoute
   '/live/': typeof LiveIndexRoute
   '/messages/': typeof MessagesIndexRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/live/$slug': typeof LiveSlugRoute
   '/messages/$slug': typeof MessagesSlugRoute
   '/articles': typeof ArticlesIndexRoute
+  '/audio': typeof AudioIndexRoute
   '/events': typeof EventsIndexRoute
   '/live': typeof LiveIndexRoute
   '/messages': typeof MessagesIndexRoute
@@ -148,6 +156,7 @@ export interface FileRoutesById {
   '/live/$slug': typeof LiveSlugRoute
   '/messages/$slug': typeof MessagesSlugRoute
   '/articles/': typeof ArticlesIndexRoute
+  '/audio/': typeof AudioIndexRoute
   '/events/': typeof EventsIndexRoute
   '/live/': typeof LiveIndexRoute
   '/messages/': typeof MessagesIndexRoute
@@ -167,6 +176,7 @@ export interface FileRouteTypes {
     | '/live/$slug'
     | '/messages/$slug'
     | '/articles/'
+    | '/audio/'
     | '/events/'
     | '/live/'
     | '/messages/'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
     | '/live/$slug'
     | '/messages/$slug'
     | '/articles'
+    | '/audio'
     | '/events'
     | '/live'
     | '/messages'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '/live/$slug'
     | '/messages/$slug'
     | '/articles/'
+    | '/audio/'
     | '/events/'
     | '/live/'
     | '/messages/'
@@ -219,6 +231,7 @@ export interface RootRouteChildren {
   LiveSlugRoute: typeof LiveSlugRoute
   MessagesSlugRoute: typeof MessagesSlugRoute
   ArticlesIndexRoute: typeof ArticlesIndexRoute
+  AudioIndexRoute: typeof AudioIndexRoute
   EventsIndexRoute: typeof EventsIndexRoute
   LiveIndexRoute: typeof LiveIndexRoute
   MessagesIndexRoute: typeof MessagesIndexRoute
@@ -281,6 +294,13 @@ declare module '@tanstack/react-router' {
       path: '/articles/$slug'
       fullPath: '/articles/$slug'
       preLoaderRoute: typeof ArticlesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/audio/': {
+      id: '/audio/'
+      path: '/audio'
+      fullPath: '/audio/'
+      preLoaderRoute: typeof AudioIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/events/': {
@@ -347,6 +367,7 @@ const rootRouteChildren: RootRouteChildren = {
   LiveSlugRoute: LiveSlugRoute,
   MessagesSlugRoute: MessagesSlugRoute,
   ArticlesIndexRoute: ArticlesIndexRoute,
+  AudioIndexRoute: AudioIndexRoute,
   EventsIndexRoute: EventsIndexRoute,
   LiveIndexRoute: LiveIndexRoute,
   MessagesIndexRoute: MessagesIndexRoute,
