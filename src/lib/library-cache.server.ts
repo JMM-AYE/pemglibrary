@@ -240,7 +240,12 @@ export async function getSavedDevotionals(
   return data?.length ? data.map(mapDevotional) : fresh;
 }
 
-function mapTelegramAudio(row: Tables<"library_items">): TelegramAudioItem {
+type CachedTelegramAudio = Pick<
+  Tables<"library_items">,
+  "id" | "slug" | "title" | "summary" | "published_at" | "file_size_bytes" | "source_url"
+>;
+
+function mapTelegramAudio(row: CachedTelegramAudio): TelegramAudioItem {
   return {
     id: row.id,
     slug: row.slug,
@@ -249,6 +254,18 @@ function mapTelegramAudio(row: Tables<"library_items">): TelegramAudioItem {
     publishedAt: row.published_at,
     fileSizeBytes: row.file_size_bytes,
     sourceUrl: row.source_url,
+  };
+}
+
+function mapTelegramPost(post: NonNullable<Awaited<ReturnType<typeof fetchTelegramAudioPosts>>>[number]): TelegramAudioItem {
+  return {
+    id: post.sourceId,
+    slug: `telegram-${post.sourceId.replace(/[^a-zA-Z0-9-]/g, "-")}`,
+    title: post.title,
+    summary: post.summary,
+    publishedAt: post.publishedAt,
+    fileSizeBytes: post.fileSizeBytes,
+    sourceUrl: post.sourceUrl,
   };
 }
 
@@ -265,23 +282,7 @@ async function readTelegramAudio(client: ReturnType<typeof publicClient>) {
     console.error("Saved Telegram audio list read failed", error.message);
     return null;
   }
-  return (data ?? []).map((row) =>
-    mapTelegramAudio({
-      ...row,
-      cover_url: null,
-      cover_fallback_url: null,
-      created_at: "",
-      duration_seconds: null,
-      media_type: "audio",
-      playback_available: false,
-      published_at: row.published_at,
-      series: "Audio Messages",
-      source: "telegram",
-      source_id: "",
-      updated_at: "",
-      views: null,
-    }),
-  );
+  return (data ?? []).map(mapTelegramAudio);
 }
 
 function telegramRows(posts: Awaited<ReturnType<typeof fetchTelegramAudioPosts>>) {
@@ -304,7 +305,10 @@ function telegramRows(posts: Awaited<ReturnType<typeof fetchTelegramAudioPosts>>
 export async function getSavedTelegramAudio(url: string, key: string) {
   const client = publicClient(url, key);
   const initialRows = await readTelegramAudio(client);
-  if (initialRows === null) return [];
+  if (initialRows === null) {
+    const posts = await fetchTelegramAudioPosts();
+    return posts?.map(mapTelegramPost) ?? [];
+  }
 
   const { data: state, error: stateError } = await client
     .from("library_sync_state")
@@ -333,15 +337,7 @@ export async function getSavedTelegramAudio(url: string, key: string) {
 
       const posts = await fetchTelegramAudioPosts();
       if (posts !== null) {
-        freshRows = posts.map((post, index) => ({
-          id: `${post.sourceId}-${index}`,
-          slug: `telegram-${post.sourceId.replace(/[^a-zA-Z0-9-]/g, "-")}`,
-          title: post.title,
-          summary: post.summary,
-          publishedAt: post.publishedAt,
-          fileSizeBytes: post.fileSizeBytes,
-          sourceUrl: post.sourceUrl,
-        }));
+        freshRows = posts.map(mapTelegramPost);
         const rows = telegramRows(posts);
         if (rows.length > 0) {
           const { error: saveError } = await admin
