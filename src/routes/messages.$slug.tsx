@@ -20,8 +20,14 @@ export const Route = createFileRoute("/messages/$slug")({
           { name: "description", content: loaderData.summary.slice(0, 155) },
           { property: "og:title", content: loaderData.title },
           { property: "og:description", content: loaderData.summary.slice(0, 155) },
-          { property: "og:image", content: loaderData.cover },
-          { name: "twitter:image", content: loaderData.cover },
+          { property: "og:type", content: "video.other" },
+          { name: "twitter:card", content: "summary_large_image" },
+          ...(loaderData.cover.startsWith("https://")
+            ? [
+                { property: "og:image", content: loaderData.cover },
+                { name: "twitter:image", content: loaderData.cover },
+              ]
+            : []),
         ]
       : [],
   }),

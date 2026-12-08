@@ -37,6 +37,8 @@ export const Route = createFileRoute("/articles/$slug")({
       loaderData.kind === "article" ? loaderData.article.title : loaderData.devotional.title;
     const description =
       loaderData.kind === "article" ? loaderData.article.excerpt : loaderData.devotional.excerpt;
+    const cover =
+      loaderData.kind === "article" ? loaderData.article.cover : loaderData.devotional.cover;
     return {
       meta: [
         { title: `${title} — PEMG Library` },
@@ -45,6 +47,12 @@ export const Route = createFileRoute("/articles/$slug")({
         { property: "og:description", content: description },
         { property: "og:type", content: "article" },
         { name: "twitter:card", content: "summary_large_image" },
+        ...(cover.startsWith("https://")
+          ? [
+              { property: "og:image", content: cover },
+              { name: "twitter:image", content: cover },
+            ]
+          : []),
       ],
     };
   },

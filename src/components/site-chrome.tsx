@@ -122,7 +122,7 @@ export function SiteFooter() {
             you.
           </p>
         </div>
-        <div className="flex gap-8 text-sm text-muted-foreground">
+        <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground">
           <Link to="/messages" className="hover:text-foreground">
             Messages
           </Link>

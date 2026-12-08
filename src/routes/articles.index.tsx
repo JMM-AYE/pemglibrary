@@ -23,6 +23,8 @@ export const Route = createFileRoute("/articles/")({
       { name: "description", content: DESCRIPTION },
       { property: "og:title", content: "Articles — PEMG Library" },
       { property: "og:description", content: DESCRIPTION },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(devotionalsQueryOptions()),

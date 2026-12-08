@@ -99,8 +99,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "PEMG Library — Messages & Articles" },
       { name: "twitter:description", content: "Stream teachings, watch message series and read articles from the digital library." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3b3fad50-47e1-43b3-b945-7670545e3688/id-preview-1436b901--5859e430-222b-4a43-b114-e60e7c6ddec1.lovable.app-1785717794118.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3b3fad50-47e1-43b3-b945-7670545e3688/id-preview-1436b901--5859e430-222b-4a43-b114-e60e7c6ddec1.lovable.app-1785717794118.png" },
     ],
     links: [
       {

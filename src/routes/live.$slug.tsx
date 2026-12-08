@@ -29,7 +29,7 @@ export const Route = createFileRoute("/live/$slug")({
           { property: "og:description", content: loaderData.summary.slice(0, 155) },
           { property: "og:type", content: "video.other" },
           { name: "twitter:card", content: "summary_large_image" },
-          ...(loaderData.poster_url
+          ...(loaderData.poster_url?.startsWith("https://")
             ? [
                 { property: "og:image", content: loaderData.poster_url },
                 { name: "twitter:image", content: loaderData.poster_url },
